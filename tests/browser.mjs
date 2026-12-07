@@ -1,0 +1,62 @@
+const {default:playwright}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const {chromium}=playwright;
+const out='test-results'; await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext({viewport:{width:1440,height:1100},acceptDownloads:true});
+const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const ready=async n=>{await page.waitForFunction(n=>document.querySelector('#ready-count').textContent===String(n),n);};
+const settled=async()=>page.waitForFunction(()=>!document.querySelector('.data-panel').inert);
+const csv=async text=>{await page.locator('#csv-file').setInputFiles({name:'products.csv',mimeType:'text/csv',buffer:Buffer.from(text)});await settled();};
+const reset=async()=>{await page.locator('#demo').click();if(await page.locator('#reset-demo-dialog').isVisible())await page.locator('#confirm-reset-demo').click();await ready(12);await settled();};
+const download=async(id,path)=>{const event=page.waitForEvent('download');await page.locator(id).click();const d=await event;await d.saveAs(path);await settled();return d;};
+try{
+ if(process.argv.includes('--onboarding')){await (await import('./onboarding-checks.mjs')).checkOnboarding(page,{out,ready,settled,download});assert.deepEqual(errors,[]);
+ }else if(process.argv.includes('--reuse')){
+  await page.goto('http://127.0.0.1:4177');await ready(12);await settled();
+  const t=JSON.parse(await fs.readFile(out+'/template.json','utf8'));t.fields=t.fields.slice(0,1);t.fields[0].column='title';t.fields[0].x=80;t.fields[0].w=740;
+  await page.locator('#template-file').setInputFiles({name:'layout.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(t))});await settled();
+  await csv('sku,title\n001,Товар');await page.locator('#photo-files').setInputFiles({name:'001.png',mimeType:'image/png',buffer:await fs.readFile('dist/assets/MUG-SAND-350.png')});await settled();await ready(1);
+  await download('#save-template',out+'/reused-template.json');const kept=JSON.parse(await fs.readFile(out+'/reused-template.json','utf8'));assert.equal(kept.fields.length,1);assert.equal(kept.fields[0].x,80);assert.equal(kept.fields[0].w,740);
+  await csv('sku,Название\n001,Товар');await ready(0);await page.locator('#layers .layer').nth(1).click();await page.locator('#properties [data-prop=column]').selectOption('Название');await ready(1);
+  assert.equal(await page.locator('#properties [data-prop=x]').inputValue(),'80');await download('#export',out+'/reused.zip');assert.deepEqual(errors,[]);console.log('PASS: imported layout survives CSV loading and column remapping; single PNG export.');
+ }else{
+ await page.goto('http://127.0.0.1:4177');await ready(12);await settled();
+ await page.waitForFunction(()=>document.querySelector('#preview').getContext('2d').getImageData(450,600,1,1).data[3]===255);
+ await page.screenshot({path:out+'/desktop.png',fullPage:true});
+ await download('#export',out+'/demo.zip');assert.match(await page.locator('#notice').innerText(),/12 PNG/);
+ await download('#download-one',out+'/first.png');
+ await download('#save-template',out+'/template.json');
+ const template=JSON.parse(await fs.readFile(out+'/template.json','utf8'));template.backgroundColor='#ffeedd';
+ await page.locator('#template-file').setInputFiles({name:'template.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(template))});await settled();
+ assert.equal(await page.locator('#background-color').inputValue(),'#ffeedd');
+ const bad={...template,backgroundData:'https://example.com/image.png'};
+ await page.locator('#template-file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});await settled();
+ assert.match(await page.locator('#notice').innerText(),/Некорректный фон/);assert.equal(await page.locator('#background-color').inputValue(),'#ffeedd');
+ await reset();await csv('Артикул;Название\n001;Кружка\n002;Чашка');await ready(0);assert.equal(await page.locator('#export').isDisabled(),true);
+ const image=await fs.readFile('dist/assets/MUG-SAND-350.png');
+ await page.locator('#photo-files').setInputFiles([{name:'001.PNG',mimeType:'image/png',buffer:image},{name:'002.png',mimeType:'image/png',buffer:image}]);await settled();await ready(2);
+ await download('#export',out+'/uploaded.zip');
+ await page.locator('#photo-files').setInputFiles({name:'001.jpg',mimeType:'image/jpeg',buffer:image});await settled();await ready(1);
+ assert.match(await page.locator('#rows').innerText(),/Несколько фотографий/);await download('#error-report',out+'/errors.csv');
+ await page.locator('#clear-photos').click();await settled();
+ await csv('sku,title\nA,Первый\na,Второй');assert.match(await page.locator('#rows').innerText(),/повторяется/);
+ await csv('sku,title\n001,'+'Д'.repeat(301));await page.locator('#photo-files').setInputFiles({name:'001.png',mimeType:'image/png',buffer:image});await settled();assert.match(await page.locator('#rows').innerText(),/300 символов/);
+ await csv('sku,title\n001,"oops');assert.match(await page.locator('#notice').innerText(),/кавычки/);
+ await reset();await csv('sku,title\nBROKEN,Товар');await page.locator('#photo-files').setInputFiles({name:'BROKEN.png',mimeType:'image/png',buffer:Buffer.from('not an image')});await settled();await page.waitForFunction(()=>document.querySelector('#rows').textContent.includes('не удалось открыть'));assert.equal(await page.locator('#export').isDisabled(),true);
+ await reset();await page.locator('#layers .layer').filter({hasText:'Название'}).click();await page.locator('#properties [data-prop=x]').fill('70');await page.locator('#properties [data-prop=x]').blur();
+ await download('#save-template',out+'/moved-template.json');assert.equal(JSON.parse(await fs.readFile(out+'/moved-template.json','utf8')).fields[0].x,70);
+ await page.locator('#properties button').filter({hasText:'Удалить'}).click();await page.locator('#add-field').click();await settled();assert.equal(await page.locator('#field-count').innerText(),'4 / 4');
+ await reset();let cancelledDownload=false;const onDownload=()=>cancelledDownload=true;page.on('download',onDownload);await page.locator('#export').click();await page.locator('#cancel-export').click();await settled();page.off('download',onDownload);assert.equal(cancelledDownload,false);assert.match(await page.locator('#notice').innerText(),/остановлен/);
+ await reset();await page.locator('#background-file').setInputFiles('dist/assets/MUG-SAND-350.png');await settled();
+ await download('#save-template',out+'/background-template.json');assert.ok(JSON.parse(await fs.readFile(out+'/background-template.json','utf8')).backgroundData.startsWith('data:image/png;base64,'));
+ await page.locator('#clear-background').click();await settled();await page.locator('#template-file').setInputFiles(out+'/background-template.json');await settled();assert.equal(await page.locator('#clear-background').isVisible(),true);
+ await reset();await page.locator('#layers .layer').filter({hasText:'Название'}).click();const bounds=await page.locator('#overlay').boundingBox();await page.mouse.move(bounds.x+bounds.width*.15,bounds.y+bounds.height*.10);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width*.20,bounds.y+bounds.height*.15);await page.mouse.up();assert.ok(Number(await page.locator('#properties [data-prop=x]').inputValue())>64);
+ await reset();const skus=Array.from({length:200},(_,i)=>String(i+1).padStart(4,'0'));await csv('sku,title\n'+skus.map(s=>s+',Товар').join('\n'));
+ await page.locator('#photo-files').setInputFiles(skus.map(s=>({name:s+'.png',mimeType:'image/png',buffer:image})));await settled();await ready(200);await download('#export',out+'/max-batch.zip');assert.match(await page.locator('#notice').innerText(),/200 PNG/);
+ await reset();await page.screenshot({path:out+'/desktop.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:out+'/mobile.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);console.log('PASS: demo & uploaded ZIP, PNG, template roundtrip, invalid import, missing/duplicate/corrupt photos, duplicate SKU, text overflow, malformed CSV, editing, cancellation, mobile overflow, no browser exceptions; background roundtrip, pointer drag, full 200-item export.');
+}
+}finally{await browser.close();}

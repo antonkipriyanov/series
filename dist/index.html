@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Серия — изображения из таблицы</title>
+  <meta name="description" content="Соберите серию товарных изображений из одного макета, таблицы CSV и фотографий по артикулам. Файлы обрабатываются в браузере.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Серия — главная"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Серия<span class="beta">Прототип</span></a>
+    <span class="header-note">Один макет. Вся товарная линейка.</span>
+    <div class="header-actions"><button id="tour" class="button quiet">Тур по редактору</button><button id="help" class="icon-button" aria-label="Как пользоваться">?</button></div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="intro-copy"><span class="intro-kicker">ДЛЯ ВАРИАНТОВ ТОВАРНОЙ ЛИНЕЙКИ</span><h1 id="intro-title">Один макет.<br>Изображение для каждого товара.</h1><p>Фотографии и характеристики из таблицы подставляются в ваш макет. На выходе — серия PNG с именами артикулов.</p><div class="intro-actions"><button id="start-tour" class="button primary">Показать, как это работает</button><button id="own-data" class="button">Загрузить свои товары</button></div><p class="intro-note">Ниже уже открыт пример из 12 товаров. Можно сразу скачать результат или пройти короткий тур.</p></div>
+      <div class="series-example" aria-label="Три изображения из демонстрационной серии"><div class="sample-cards"><figure><img src="./assets/preview-sand.png" alt="Пример карточки песочной термокружки, 350 мл" width="270" height="360"><figcaption>Песочный · 350 мл</figcaption></figure><figure><img src="./assets/preview-sage.png" alt="Пример карточки зеленой термокружки, 500 мл" width="270" height="360"><figcaption>Шалфей · 500 мл</figcaption></figure><figure><img src="./assets/preview-berry.png" alt="Пример карточки ягодной термокружки, 650 мл" width="270" height="360"><figcaption>Ягодный · 650 мл</figcaption></figure></div><p>Один фон и расположение элементов → разные фото, цвета и объёмы.<br><span>Учебный пример на вымышленных товарах.</span></p></div>
+    </section>
+    <div class="workspace-heading"><div><h2>Редактор серии</h2><p id="mode-note">Пример загружается…</p></div><div class="editor-actions"><button id="demo" class="text-button">Заново загрузить пример</button><span class="privacy">Фото и CSV обрабатываются в браузере</span></div></div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="workspace">
+      <aside class="panel data-panel" aria-label="Исходные данные">
+        <section id="data-section"><div class="section-heading"><h2>1. Таблица</h2><span id="data-badge" class="pill">Нет таблицы</span></div>
+          <p class="data-explanation">Одна строка — один товар. Нужен артикул; остальные столбцы — название, цвет и другие подписи.</p>
+          <button id="csv-guide" class="text-button guide-link">Формат CSV и пример столбцов ↗</button>
+          <label id="csv-upload" class="upload-box" for="csv-file"><span class="upload-icon" aria-hidden="true">▤</span><strong>Загрузить CSV</strong><span>Таблица, сохранённая из Excel</span><input id="csv-file" type="file" accept=".csv,text/csv"></label>
+          <p id="csv-info" class="file-note">До 200 строк · UTF-8 или Windows-1251</p>
+          <div id="csv-settings" class="csv-controls"><label>Колонка артикула<select id="sku-column" aria-label="Колонка артикула"><option value="">Нет таблицы</option></select></label><label>Разделитель CSV<select id="delimiter"><option value="auto">Автоматически</option><option value=",">Запятая</option><option value=";">Точка с запятой</option><option value="tab">Табуляция</option></select></label><p class="file-note">Обычно разделитель определяется сам. Меняйте его, если столбцы прочитались неверно.</p></div>
+          <a class="text-link" href="./assets/products.csv" download="example-products.csv">Скачать пример таблицы</a><br><a class="text-link" href="./assets/demo-input.zip" download>Пример целиком: CSV и фото</a>
+        </section>
+        <section><div class="section-heading"><h2>2. Фотографии</h2><span id="photo-count" class="pill">0</span></div>
+          <label id="photo-upload" class="upload-box compact" for="photo-files"><span class="upload-icon" aria-hidden="true">▧</span><strong>Добавить фотографии</strong><span>JPG и PNG · имя файла = артикул</span><input id="photo-files" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple></label>
+          <div class="inline-actions"><label class="text-link file-link" for="photo-folder">Выбрать папку<input id="photo-folder" type="file" webkitdirectory multiple></label><button id="clear-photos" class="text-button">Очистить</button></div>
+          <p id="photo-info" class="file-note">Например: MUG-001.jpg для артикула MUG-001.</p>
+        </section>
+        <section id="layout-section"><div class="section-heading"><h2>3. Макет</h2><button id="clear-background" class="text-button" hidden>Убрать фон</button></div>
+          <label class="upload-inline" for="background-file">Загрузить готовый фон<input id="background-file" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png"></label>
+          <p id="background-info" class="file-note">Фон без переменных текстов и фото товара.</p>
+          <div class="two-controls"><label>Ширина, px<input id="canvas-width" type="number" min="320" max="2000" step="10" value="900"></label><label>Высота, px<input id="canvas-height" type="number" min="320" max="2400" step="10" value="1200"></label></div>
+          <label class="color-control">Цвет фона<input id="background-color" type="color" value="#f2f4f8"></label>
+          <div class="template-actions"><button id="save-template" class="button small">Сохранить макет</button><label class="button small file-link" for="template-file">Открыть<input id="template-file" type="file" accept=".json,application/json"></label></div>
+        </section>
+        <p class="local-note">Данные и фотографии не сохраняются после закрытия страницы. Сохраните макет, чтобы использовать настройки снова.</p>
+      </aside>
+      <section class="preview-panel" aria-label="Предпросмотр макета">
+        <div class="preview-toolbar"><div><span class="eyebrow">ПРЕДПРОСМОТР</span><strong id="current-sku">Загрузите данные</strong></div><div class="preview-nav"><button id="previous" class="icon-button" aria-label="Предыдущий товар">‹</button><span id="row-position">0 / 0</span><button id="next" class="icon-button" aria-label="Следующий товар">›</button></div></div>
+        <div class="canvas-area"><div id="canvas-wrap" class="canvas-wrap"><canvas id="preview" width="900" height="1200" aria-label="Предпросмотр текущей карточки"></canvas><canvas id="overlay" width="900" height="1200" aria-label="Перемещение элементов макета"></canvas></div></div>
+        <div class="preview-bottom"><span id="canvas-size">900 × 1200 px</span><span>Перетаскивайте выбранный элемент</span><button id="download-one" class="text-button">Скачать PNG</button></div>
+        <div id="row-issues" class="row-issues" aria-live="polite"></div>
+      </section>
+      <aside class="panel properties-panel" aria-label="Настройки элементов">
+        <section id="export-section" class="export-section"><h2>Готовая серия</h2><div class="export-stat"><strong id="ready-count">0</strong><span id="ready-label">товаров готовы к экспорту</span></div><p id="export-hint" class="file-note">Проверьте таблицу и фотографии.</p><button id="export" class="button primary full" disabled>Скачать серию ZIP</button><progress id="export-progress" value="0" max="100" hidden></progress><button id="cancel-export" class="text-button" hidden>Остановить экспорт</button><p class="file-note">PNG с именами артикулов. Ошибки нужно исправить перед экспортом.</p></section>
+        <section><div class="section-heading"><h2>Элементы</h2><span id="field-count" class="pill">4 / 4</span></div><div id="layers" class="layers"></div><button id="add-field" class="button small full">Добавить текстовое поле</button></section>
+        <section id="properties"></section>
+
+      </aside>
+    </div>
+    <section class="panel batch-panel"><div class="batch-heading"><div><h2>Товары в серии <span id="table-count" class="muted">0</span></h2><p>Выберите строку, чтобы проверить изображение.</p></div><div class="batch-actions"><label class="checkbox-label"><input id="only-errors" type="checkbox">Только с ошибками</label><button id="error-report" class="button small" disabled>Скачать ошибки</button></div></div><div class="table-scroll"><table><thead><tr><th>Артикул</th><th>Название</th><th>Фотография</th><th>Проверка</th></tr></thead><tbody id="rows"></tbody></table><p id="empty-table" class="empty-state">Загрузите таблицу или откройте пример.</p></div></section>
+    <footer>Серия · ранний прототип <span>До 200 товаров за запуск · фотографии до 8 МБ · бесплатный прототип</span></footer>
+  </main>
+  <dialog id="csv-guide-dialog" aria-labelledby="csv-guide-title" class="csv-guide-dialog"><div class="dialog-heading"><h2 id="csv-guide-title">Как подготовить CSV</h2><button id="close-csv-guide" class="icon-button" aria-label="Закрыть описание CSV">×</button></div>
+    <p><strong>Обязательна только колонка артикула.</strong> У каждой строки должен быть свой уникальный артикул. Другие столбцы содержат текст для изображения. Строгого числа столбцов и фиксированного порядка нет.</p>
+    <div class="csv-example-scroll"><table class="csv-example"><caption>Пример таблицы с четырьмя столбцами</caption><thead><tr><th>Артикул</th><th>Название</th><th>Цвет</th><th>Объём</th></tr></thead><tbody><tr><td>MUG-SAND-350</td><td>Термокружка</td><td>Песочный</td><td>350</td></tr><tr><td>MUG-SAGE-500</td><td>Термокружка</td><td>Шалфей</td><td>500</td></tr></tbody></table></div>
+    <ul class="csv-rules"><li><strong>Первая строка — названия столбцов.</strong> Они должны быть непустыми и разными. Можно назвать их по-русски или по-английски: например, «Артикул» или «sku». После загрузки выберите колонку артикула.</li><li><strong>Дальше — по одному товару на строку.</strong> Не объединяйте ячейки. До 200 товаров и 40 столбцов; вывести на изображение можно до четырёх текстовых полей. Дополнительные столбцы не мешают.</li><li><strong>Фото подбирается по артикулу.</strong> Для <code>MUG-SAND-350</code> нужен файл <code>MUG-SAND-350.png</code> или <code>.jpg</code>. Столбец с названием файла или ссылкой на фото не нужен.</li><li><strong>Название, цвет, объём — примеры, а не обязательный набор.</strong> Можете добавить цену, размер, материал. В настройках каждого текста выберите его столбец. Пустое значение в используемом поле блокирует экспорт; ненужное поле можно удалить.</li><li><strong>Сохраните таблицу как «CSV UTF-8».</strong> Подходят запятая, точка с запятой и табуляция. XLSX напрямую не открывается. Для артикулов с ведущими нулями заранее задайте текстовый формат ячеек в Excel.</li></ul>
+    <details class="raw-csv"><summary>Как выглядит содержимое файла</summary><pre>Артикул,Название,Цвет,Объём
+MUG-SAND-350,Термокружка,Песочный,350
+MUG-SAGE-500,Термокружка,Шалфей,500</pre></details>
+    <div class="dialog-actions"><a class="button primary" href="./assets/products.csv" download="example-products.csv">Скачать CSV на 12 товаров</a><a class="button" href="./assets/demo-input.zip" download>CSV и фотографии одним ZIP</a></div>
+  </dialog>
+  <dialog id="tour-dialog" class="tour-dialog" aria-labelledby="tour-title" aria-describedby="tour-description"><div id="tour-spotlight" class="tour-spotlight" aria-hidden="true"></div><div class="tour-card"><div class="tour-top"><span id="tour-counter" aria-live="polite"></span><button id="tour-close" class="text-button" aria-label="Закрыть тур">Закрыть ×</button></div><h2 id="tour-title"></h2><p id="tour-description"></p><p class="tour-footnote">Тур ничего не меняет в ваших данных.</p><div class="tour-actions"><button id="tour-back" class="button">Назад</button><button id="tour-next" class="button primary">Далее</button></div></div></dialog>
+  <dialog id="reset-demo-dialog" aria-labelledby="reset-demo-title"><div class="dialog-heading"><h2 id="reset-demo-title">Загрузить пример заново?</h2></div><p>Текущие таблица, фотографии и настройки макета будут заменены учебным примером. Если нужны настройки, сначала сохраните макет.</p><div class="dialog-actions"><button id="cancel-reset-demo" class="button" autofocus>Оставить мои данные</button><button id="confirm-reset-demo" class="button primary">Загрузить пример</button></div></dialog>
+  <dialog id="help-dialog"><div class="dialog-heading"><h2>Как собрать серию</h2><button id="close-help" class="icon-button" aria-label="Закрыть инструкцию">×</button></div><ol><li><strong>Подготовьте таблицу.</strong> Сохраните Excel как CSV. Одна строка — один товар, отдельная колонка — артикул. Сохраняйте ведущие нули в артикулах.</li><li><strong>Добавьте фотографии.</strong> Назовите JPG/PNG по артикулам, например <code>00125.png</code>. Повторяющиеся имена в разных папках считаются ошибкой.</li><li><strong>Настройте макет.</strong> Загрузите фон без переменных элементов или выберите цвет. Перемещайте фото и текст на холсте, задавайте размеры и колонки данных справа.</li><li><strong>Проверьте и скачайте.</strong> Исправьте пропуски, дубли и непоместившийся текст. ZIP содержит отдельный PNG для каждой строки.</li></ol><p>Для повторной серии сохраните макет в JSON. В него входят фон и настройки элементов, но не таблица и не фотографии товаров.</p><p class="muted">Это прототип для проверки процесса. Импорт PSD/Figma, ретушь, генерация фотографий и подключения к маркетплейсам не входят в эту версию.</p></dialog>
+  <script type="module" src="./app.js"></script>
+</body></html>
